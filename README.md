@@ -1,0 +1,1 @@
+A Golang lockfree cache
