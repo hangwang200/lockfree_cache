@@ -46,18 +46,19 @@ func (w *goWorker[T, R]) run() {
 	go func() {
 
 		defer func() {
-			w.pool.activeJobs.Add(-1)
+			w.pool.activeTasks.Add(-1)
 			if p := recover(); p != nil {
 				fmt.Printf("worker panic: %v\n%s\n", p, debug.Stack())
 			}
 		}()
 
-		// Goroutine reuse：循环地从 task channel 中接收任务。
+		// get tasks from the chan
 		for task := range w.task {
 
 			result := task.Func(task.Args)
 
 			if task.Callback != nil {
+				// return result to the caller
 				go task.Callback(result)
 			}
 
@@ -66,7 +67,6 @@ func (w *goWorker[T, R]) run() {
 			}
 
 			// return to worker loop queue
-			//w.pool.workers <- w
 			_ = w.pool.workers.Insert(w)
 		}
 
